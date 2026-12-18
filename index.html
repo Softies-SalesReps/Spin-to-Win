@@ -452,7 +452,7 @@ ul.clean { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
 <div id="toasts" aria-live="polite"></div>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <script>
-const FULFIL_SQL = "WITH comp AS (\n  SELECT id, order_number, order_reference, channel_identifier, order_date, state, customer_id, customer_name,\n    sales_person_name, shipment_address_line1, shipment_address_zip, shipment_address_city, shipment_region_code, lines\n  FROM sales_orders\n  WHERE channel_name LIKE '%MarketTime%' AND order_date BETWEEN '2026-10-15' AND '2026-12-15'\n), hist AS (\n  SELECT customer_id, order_date, LOWER(TRIM(shipment_address_line1)) a1, SUBSTR(shipment_address_zip,1,5) z\n  FROM sales_orders\n  WHERE state NOT IN ('cancel','failed','ignored')\n    AND (SELECT SUM(l.amount) FROM UNNEST(lines) l) > 0\n    AND (customer_id IN (SELECT customer_id FROM comp)\n      OR CONCAT(LOWER(TRIM(shipment_address_line1)),'|',SUBSTR(shipment_address_zip,1,5)) IN (SELECT CONCAT(LOWER(TRIM(shipment_address_line1)),'|',SUBSTR(shipment_address_zip,1,5)) FROM comp))\n)\nSELECT c.id, c.order_number AS so, c.order_reference AS po, c.channel_identifier AS mt, CAST(c.order_date AS STRING) AS d,\n  c.state AS st, c.customer_id AS cid, c.customer_name AS cust, c.sales_person_name AS rep,\n  CONCAT(IFNULL(c.shipment_address_city,''), IF(c.shipment_region_code IS NULL,'',CONCAT(', ',c.shipment_region_code))) AS loc,\n  (SELECT IFNULL(SUM(l.amount),0) FROM UNNEST(c.lines) l WHERE IFNULL(l.product_code,'') != 'SHIPPING' AND NOT REGEXP_CONTAINS(LOWER(IFNULL(l.product_code,'')), r'fee')) AS merch,\n  (SELECT IFNULL(SUM(l.amount),0) FROM UNNEST(c.lines) l WHERE l.product_code = 'SHIPPING' OR REGEXP_CONTAINS(LOWER(IFNULL(l.product_code,'')), r'fee')) AS ship,\n  (SELECT COUNT(*) FROM UNNEST(c.lines) l WHERE STARTS_WITH(IFNULL(l.product_code,''), '7800-20') AND l.quantity > 0) AS pw,\n  (SELECT SUBSTR(TO_HEX(MD5(STRING_AGG(CONCAT(IFNULL(l.product_code,''),':',CAST(l.quantity AS STRING),':',CAST(l.amount AS STRING)), ',' ORDER BY l.product_code, l.quantity))),1,10) FROM UNNEST(c.lines) l) AS sig,\n  (SELECT CAST(MAX(h.order_date) AS STRING) FROM hist h WHERE h.customer_id = c.customer_id AND h.order_date < c.order_date) AS lp,\n  (SELECT COUNT(*) FROM hist h WHERE h.customer_id = c.customer_id AND h.order_date < c.order_date) AS np,\n  (SELECT COUNT(*) FROM hist h WHERE h.customer_id != c.customer_id AND h.a1 = LOWER(TRIM(c.shipment_address_line1)) AND h.z = SUBSTR(c.shipment_address_zip,1,5) AND h.order_date < c.order_date) AS am\nFROM comp c ORDER BY c.order_date, c.id\n";
+const FULFIL_SQL = "WITH comp AS (\n  SELECT id, order_number, order_reference, channel_identifier, order_date, state, customer_id, customer_name,\n    sales_person_name, shipment_address_line1, shipment_address_zip, shipment_address_city, shipment_region_code, lines\n  FROM sales_orders\n  WHERE channel_name LIKE '%MarketTime%' AND order_date BETWEEN '2026-10-15' AND '2026-12-25'\n), hist AS (\n  SELECT customer_id, order_date, LOWER(TRIM(shipment_address_line1)) a1, SUBSTR(shipment_address_zip,1,5) z\n  FROM sales_orders\n  WHERE state NOT IN ('cancel','failed','ignored')\n    AND (SELECT SUM(l.amount) FROM UNNEST(lines) l) > 0\n    AND (customer_id IN (SELECT customer_id FROM comp)\n      OR CONCAT(LOWER(TRIM(shipment_address_line1)),'|',SUBSTR(shipment_address_zip,1,5)) IN (SELECT CONCAT(LOWER(TRIM(shipment_address_line1)),'|',SUBSTR(shipment_address_zip,1,5)) FROM comp))\n)\nSELECT c.id, c.order_number AS so, c.order_reference AS po, c.channel_identifier AS mt, CAST(c.order_date AS STRING) AS d,\n  c.state AS st, c.customer_id AS cid, c.customer_name AS cust, c.sales_person_name AS rep,\n  CONCAT(IFNULL(c.shipment_address_city,''), IF(c.shipment_region_code IS NULL,'',CONCAT(', ',c.shipment_region_code))) AS loc,\n  (SELECT IFNULL(SUM(l.amount),0) FROM UNNEST(c.lines) l WHERE IFNULL(l.product_code,'') != 'SHIPPING' AND NOT REGEXP_CONTAINS(LOWER(IFNULL(l.product_code,'')), r'fee')) AS merch,\n  (SELECT IFNULL(SUM(l.amount),0) FROM UNNEST(c.lines) l WHERE l.product_code = 'SHIPPING' OR REGEXP_CONTAINS(LOWER(IFNULL(l.product_code,'')), r'fee')) AS ship,\n  (SELECT COUNT(*) FROM UNNEST(c.lines) l WHERE STARTS_WITH(IFNULL(l.product_code,''), '7800-20') AND l.quantity > 0) AS pw,\n  (SELECT SUBSTR(TO_HEX(MD5(STRING_AGG(CONCAT(IFNULL(l.product_code,''),':',CAST(l.quantity AS STRING),':',CAST(l.amount AS STRING)), ',' ORDER BY l.product_code, l.quantity))),1,10) FROM UNNEST(c.lines) l) AS sig,\n  (SELECT CAST(MAX(h.order_date) AS STRING) FROM hist h WHERE h.customer_id = c.customer_id AND h.order_date < c.order_date) AS lp,\n  (SELECT COUNT(*) FROM hist h WHERE h.customer_id = c.customer_id AND h.order_date < c.order_date) AS np,\n  (SELECT COUNT(*) FROM hist h WHERE h.customer_id != c.customer_id AND h.a1 = LOWER(TRIM(c.shipment_address_line1)) AND h.z = SUBSTR(c.shipment_address_zip,1,5) AND h.order_date < c.order_date) AS am\nFROM comp c ORDER BY c.order_date, c.id\n";
 /* ============================================================
    Competition engine — pure functions, no DOM.
    Everything shown in the app is recalculated from raw Fulfil
@@ -462,7 +462,7 @@ const CONFIG = {
   title: "Softies Spin to Win",
   tagline: "Every Order Counts. Every Rep Can Win.",
   start: "2026-10-15",
-  end: "2026-12-15",
+  end: "2026-12-25",
   channel: "MarketTime",
   giftCard: 100,
   grandPrize: 3000,
@@ -480,8 +480,8 @@ const CONFIG = {
   draws: [
     // Round 1 extended from Oct 30 to Nov 6 (orders written Oct 15 – Nov 6)
     { id: "oct", date: "2026-11-06", prize: 500,  name: "First Drawing" },
-    { id: "nov", date: "2026-11-30", prize: 750,  name: "Second Drawing" }, // moved from Nov 20 to Nov 30
-    { id: "dec", date: "2026-12-15", prize: 1000, name: "Final Drawing" }
+    { id: "nov", date: "2026-12-05", prize: 750,  name: "Second Drawing" }, // moved from Nov 20 to Nov 30, then to Dec 5
+    { id: "dec", date: "2026-12-25", prize: 1000, name: "Final Drawing" } // extended from Dec 15
   ],
   credit: { min: 500, tier1: 2500, tier1Bonus: 2, tier2: 5000, tier2Bonus: 5, newBonus: 5, dormantBonus: 3, powerBonus: 2 },
   excludedStates: ["cancel", "failed", "ignored"],
@@ -564,7 +564,7 @@ const Engine = (() => {
       if (asOf && r.d > asOf) continue;
       const ex = reason => excluded.push(Object.assign({}, r, { reason }));
       if (CONFIG.excludedStates.includes(r.st)) { ex("Canceled in Fulfil"); continue; }
-      if (r.d < CONFIG.start || r.d > CONFIG.end) { ex("Written outside Oct 15 – Dec 15"); continue; }
+      if (r.d < CONFIG.start || r.d > CONFIG.end) { ex("Written outside Oct 15 – Dec 25"); continue; }
       if (r.merch < 0) { ex("Return or credit (not new sales)"); continue; }
       if (r.merch === 0) { ex("$0 order"); continue; }
       const who = attribute(r, settings);
@@ -1114,7 +1114,7 @@ function viewAgency(sc) {
   <section class="card hero" aria-labelledby="ag-name">
     <div class="hero-top">
       <div>
-        <div class="eyebrow">Q4 Sales Competition · Oct 15 – Dec 15, 2026</div>
+        <div class="eyebrow">Q4 Sales Competition · Oct 15 – Dec 25, 2026</div>
         <h1 id="ag-name">${esc(a.name)}</h1>
         <div class="goal-line">Agency goal <b class="num">${money(a.goal)}</b></div>
       </div>
@@ -1133,7 +1133,7 @@ function viewAgency(sc) {
     <div class="stats">
       <div class="stat"><div class="k">Percent of goal</div><div class="v">${pct(a.pct, 1)}</div><div class="s">${a.pct >= tm.frac ? "Ahead of pace" : "Behind pace"}</div></div>
       <div class="stat"><div class="k">Remaining to goal</div><div class="v">${money(a.remaining)}</div><div class="s">${a.remaining ? `≈ ${money(perDay)} / day` : "Goal met"}</div></div>
-      <div class="stat"><div class="k">Days remaining</div><div class="v">${tm.left}</div><div class="s">until Dec 15</div></div>
+      <div class="stat"><div class="k">Days remaining</div><div class="v">${tm.left}</div><div class="s">until Dec 25</div></div>
       <div class="stat"><div class="k">Orders written</div><div class="v">${a.orders}</div><div class="s">${plural(a.entries.filter(e => e.credits).length, "earns", "earn")} credits</div></div>
     </div>
     ${a.pct >= 1 ? `
@@ -1501,7 +1501,7 @@ function emailHTML(w) {
 </td></tr>
 <tr><td style="padding:10px 26px"><div style="font-weight:700;font-size:15px">Biggest move</div><div style="font-size:14px;margin-top:4px">${esc(w.moverText)}</div></td></tr>
 <tr><td style="padding:10px 26px"><div style="background:${C.goldSoft};border-radius:12px;padding:14px">
-  ${w.nd ? `<div style="font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:${C.gold};font-weight:700">Next prize drawing</div><div style="font-family:Georgia,serif;font-size:24px;margin-top:2px">${money(w.nd.prize)} gift card</div><div style="font-size:14px">${esc(fmtLong(w.nd.date))} · ${w.nd.days > 0 ? plural(w.nd.days, "day") + " away" : "today"}</div>` : `<div style="font-size:14px">All drawings are complete. Grand prize announced Dec 15!</div>`}
+  ${w.nd ? `<div style="font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:${C.gold};font-weight:700">Next prize drawing</div><div style="font-family:Georgia,serif;font-size:24px;margin-top:2px">${money(w.nd.prize)} gift card</div><div style="font-size:14px">${esc(fmtLong(w.nd.date))} · ${w.nd.days > 0 ? plural(w.nd.days, "day") + " away" : "today"}</div>` : `<div style="font-size:14px">All drawings are complete. Grand prize announced Dec 25!</div>`}
 </div></td></tr>
 <tr><td style="padding:10px 26px 26px"><div style="font-size:15px;line-height:1.5">${esc(w.msg)}</div>
   <div style="font-size:12px;color:${C.mute};margin-top:14px">Every $500+ order = 1 Cozy Credit · $2,500+ = +2 · $5,000+ = +5 · New account +5 · Reactivated +3 · Power SKU ${esc(CONFIG.powerSku)} +2</div></td></tr>
@@ -1611,8 +1611,8 @@ function viewAdmin(sc) {
   </section>
 
   <section class="card" id="adm-grand">
-    <div class="card-head"><div style="margin-right:auto"><div class="eyebrow">$${CONFIG.grandPrize.toLocaleString()} gift card · announced Dec 15</div><h2 class="section">National grand prize</h2></div><span class="chip berry">${I.lock} Confidential until announcement</span></div>
-    <p class="muted small" style="margin-bottom:14px">Not a raffle: the rep with the most qualifying sales dollars written Oct 15 – Dec 15 wins. Agency users never receive this ranking.</p>
+    <div class="card-head"><div style="margin-right:auto"><div class="eyebrow">$${CONFIG.grandPrize.toLocaleString()} gift card · announced Dec 25</div><h2 class="section">National grand prize</h2></div><span class="chip berry">${I.lock} Confidential until announcement</span></div>
+    <p class="muted small" style="margin-bottom:14px">Not a raffle: the rep with the most qualifying sales dollars written Oct 15 – Dec 25 wins. Agency users never receive this ranking.</p>
     ${topW ? `<div class="trophy-hero">${TROPHY_ART}<div><div class="eyebrow">Current top writer</div><div class="display" style="font-size:34px;line-height:1.1;margin-top:4px">${esc(topW.name)}</div>
       <div class="muted">${esc(Engine.agencyById(topW.agencyId).name)} · <b class="num" style="color:var(--ink)">${money(topW.sales)}</b> written · ${plural(topW.orders, "order")}</div>
       ${grand[1] ? `<div class="small muted" style="margin-top:6px">Lead over #2: <b class="num">${money(topW.sales - grand[1].sales)}</b></div>` : ""}</div></div>` : `<div class="empty">No qualifying orders yet.</div>`}
@@ -1661,14 +1661,14 @@ function viewAdmin(sc) {
       <button class="btn" data-action="refresh-fulfil" id="refresh-btn">${I.refresh} Refresh from Fulfil</button></div>
     <div class="grid three">
       <div class="stat"><div class="k">Last refreshed</div><div class="v" style="font-size:20px">${esc(fmtStamp(state.dataMeta.refreshedAt))}</div><div class="s">${esc(state.dataMeta.source)}</div></div>
-      <div class="stat"><div class="k">Fulfil records in window</div><div class="v">${state.rows.length}</div><div class="s">MarketTime channel, Oct 15 – Dec 15</div></div>
+      <div class="stat"><div class="k">Fulfil records in window</div><div class="v">${state.rows.length}</div><div class="s">MarketTime channel, Oct 15 – Dec 25</div></div>
       <div class="stat"><div class="k">Counted / set aside</div><div class="v">${res.entries.length} / ${res.excluded.length}</div><div class="s">customer POs / records</div></div>
     </div>
     <div class="grid two" style="margin-top:16px">
       <div>
         <h3 class="sub" style="margin-bottom:8px">How totals are calculated</h3>
         <ul class="clean small">
-          <li>MarketTime orders from Fulfil with an <b>order date</b> (date written, not ship date) of Oct 15 – Dec 15, 2026.</li>
+          <li>MarketTime orders from Fulfil with an <b>order date</b> (date written, not ship date) of Oct 15 – Dec 25, 2026.</li>
           <li>Sales = merchandise lines; shipping and fee lines are left out.</li>
           <li>Canceled, failed and ignored orders are excluded. Returns, credits and $0 orders don't count.</li>
           <li>One customer PO = one entry. Records with the same customer + PO are combined (split orders); identical records are dropped as duplicates.</li>
@@ -1677,7 +1677,7 @@ function viewAdmin(sc) {
           <li>Orders billed to the rep's own account (customer name matches the rep) are set aside as samples/personal orders.</li>
           <li>The new-account or reactivation bonus is earned once per customer, on its first order in the competition.</li>
           <li>Draft MarketTime orders count once they have a rep; they're marked "pending" in detail views.</li>
-          <li>Raffle eligibility uses the order date: written Oct 15 – Nov 6 (first drawing, extended from Oct 30), on or before Nov 30 (second, moved from Nov 20) or Dec 15 (final). Credits carry forward to every later drawing.</li>
+          <li>Raffle eligibility uses the order date: written Oct 15 – Nov 6 (first drawing, extended from Oct 30), on or before Dec 5 (second, moved from Nov 30) or Dec 25 (final, extended from Dec 15). Credits carry forward to every later drawing.</li>
         </ul>
       </div>
       <div>
@@ -1758,7 +1758,7 @@ function renderSignIn() {
       <div class="brand-mark" style="width:64px;height:64px" aria-hidden="true"></div>
       <h1>Softies <span>Spin to Win</span></h1>
       <p>${esc(CONFIG.tagline)}</p>
-      <span class="chip">${I.calendar} Q4 2026 · Oct 15 – Dec 15</span>
+      <span class="chip">${I.calendar} Q4 2026 · Oct 15 – Dec 25</span>
     </div>
     <div class="signin-cards">
       <form class="card" id="f-agency" autocomplete="off">
